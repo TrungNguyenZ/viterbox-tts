@@ -37,7 +37,7 @@ SAMPLES = {
 
 # Load model
 print("=" * 50)
-print("🚀 Loading Viterbox...")
+print("Loading Viterbox...")
 print("=" * 50)
 
 if torch.cuda.is_available():
@@ -49,7 +49,7 @@ else:
 print(f"Device: {DEVICE}")
 
 MODEL = Viterbox.from_pretrained(DEVICE)
-print("✅ Model loaded!")
+print("Model loaded!")
 print("=" * 50)
 
 
@@ -80,13 +80,13 @@ def generate_speech(
 ):
     """Generate speech from text"""
     if not text.strip():
-        return None, "❌ Please enter some text"
+        return None, "Please enter some text"
     
     # Get reference audio path - use random voice if not provided
     ref_path = reference_audio if reference_audio else get_random_voice()
     
     if ref_path is None:
-        return None, "❌ No reference audio! Add .wav files to wavs/ folder"
+        return None, "No reference audio! Add .wav files to wavs/ folder"
     
     try:
         # Generate
@@ -107,14 +107,14 @@ def generate_speech(
         audio_np, _ = librosa.effects.trim(audio_np, top_db=30)
         
         duration = len(audio_np) / MODEL.sr
-        status = f"✅ Generated! | {duration:.2f}s | {language.upper()}"
+        status = f"Generated! | {duration:.2f}s | {language.upper()}"
         
         return (MODEL.sr, audio_np), status
         
     except Exception as e:
         import traceback
         traceback.print_exc()
-        return None, f"❌ Error: {str(e)}"
+        return None, f"Error: {str(e)}"
 
 
 # CSS

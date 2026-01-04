@@ -460,7 +460,7 @@ class Viterbox:
         
         # Load Voice Encoder
         ve = VoiceEncoder()
-        if device == "mps":
+        if device == "mps" or device == "cpu":
             ve.load_state_dict(torch.load(ckpt_dir / "ve.pt", map_location='cpu',weights_only=True))
         else:
             ve.load_state_dict(torch.load(ckpt_dir / "ve.pt", weights_only=True))
@@ -499,7 +499,7 @@ class Viterbox:
         
         # Load S3Gen
         s3gen = S3Gen()
-        if device == "mps":
+        if device == "mps" or device == "cpu":
             s3gen.load_state_dict(torch.load(ckpt_dir / "s3gen.pt", map_location='cpu',weights_only=True))
         else:
             s3gen.load_state_dict(torch.load(ckpt_dir / "s3gen.pt", weights_only=True))
@@ -595,11 +595,18 @@ class Viterbox:
         device_type = 'cuda' if self.device == 'cuda' else 'mps'
 
         with torch.inference_mode(), torch.autocast(device_type=device_type, dtype=torch.float16, enabled=(self.device==use_autocast)):
+            # Estimate max tokens needed (roughly 50 tokens per character for Vietnamese)
+            # Add buffer for safety, but cap at reasonable limit
+            estimated_tokens = min(len(text) * 50 + 100, 1000)
+            # On CPU, use more conservative estimate to speed up
+            if self.device == 'cpu':
+                estimated_tokens = min(estimated_tokens, 800)
+            
             # Generate speech tokens with T3
             speech_tokens = self.t3.inference(
                 t3_cond=self.conds.t3,
                 text_tokens=text_tokens,
-                max_new_tokens=1000,
+                max_new_tokens=estimated_tokens,
                 temperature=temperature,
                 cfg_weight=cfg_weight,
                 repetition_penalty=repetition_penalty,
@@ -686,7 +693,10 @@ class Viterbox:
             # Generate each sentence
             audio_segments = []
             for i, sentence in enumerate(sentences):
-                print(f"  [{i+1}/{len(sentences)}] {sentence[:50]}...")
+                try:
+                    print(f"  [{i+1}/{len(sentences)}] {sentence[:50]}...")
+                except UnicodeEncodeError:
+                    print(f"  [{i+1}/{len(sentences)}] Processing sentence...")
                 
                 audio_np = self._generate_single(
                     text=sentence,
